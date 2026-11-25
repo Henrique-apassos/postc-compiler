@@ -1,0 +1,11 @@
+# Arquivos de IDE (VS Code / IntelliJ)
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
