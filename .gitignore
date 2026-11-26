@@ -1,3 +1,6 @@
+# Arquivos de saída do Maven
+target/
+
 # Arquivos de IDE (VS Code / IntelliJ)
 .vscode/
 .idea/

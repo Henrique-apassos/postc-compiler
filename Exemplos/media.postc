@@ -1,0 +1,4 @@
+media float (a float, b float){
+    resultado float = (a b +) 2 /; // Parênteses opicional
+    return resultado;
+}
