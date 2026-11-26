@@ -32,6 +32,7 @@
     </dependencies>
 
     <build>
+        <sourceDirectory>${project.basedir}/src/java</sourceDirectory>
         <plugins>
             <!-- Gera Lexer, Parser e Visitor a partir de src/main/antlr4 -->
             <plugin>
