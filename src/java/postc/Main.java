@@ -1,7 +1,10 @@
 package postc;
 
 import postc.grammar.PostCLexer;
-import  postc.grammar.PostCParser;
+import postc.grammar.PostCParser;
+
+import postc.ast.AstBuilder;
+import postc.ast.Program;
 
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
@@ -11,7 +14,7 @@ import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        if (args.length == 0){
+        if (args.length == 0) {
             System.err.println("Uso: Main <arquivo.postc>");
             return;
         }
@@ -23,10 +26,11 @@ public class Main {
 
         var tree = parser.prog();
 
-        if(parser.getNumberOfSyntaxErrors() == 0){
-            System.out.println("Parsing OK!");
-            System.out.println(tree.toStringTree(parser));
+        if (parser.getNumberOfSyntaxErrors() == 0) {
+            Program program = new AstBuilder().visitProg(tree);
+            System.out.println("AST construída com sucesso!");
+            System.out.println(program);
         }
     }
-    
+
 }
