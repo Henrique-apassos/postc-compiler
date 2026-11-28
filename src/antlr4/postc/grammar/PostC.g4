@@ -6,7 +6,7 @@ prog: funcDecl+ EOF ; // Temporário
 // Formação de expressões
 rpnExpr: atom+; // Uma expressão RPN é uma sequência de um ou mais átomos
 
-atom : ID LPAREN argList RPAREN  # FuncCall
+atom : ID LPAREN argList? RPAREN  # FuncCall
     | LPAREN rpnExpr RPAREN      # GroupedExpr
     | INT                        # IntLit
     | FLOAT                      # FloatLit
@@ -39,7 +39,7 @@ stmt : varDecl SEMI         # VarDeclStmt
     | assignStmt SEMI       # AssignStmtRule
     | ifStmt                # IfStmtRule
     | whileStmt             # WhileStmtRule
-    | RETURN rpnExpr SEMI   # ReturnStmt
+    | RETURN rpnExpr? SEMI   # ReturnStmt
     | BREAK SEMI            # BreakStmt
     | CONTINUE SEMI         # ContinueStmt
     | rpnExpr SEMI          # ExprStmt
