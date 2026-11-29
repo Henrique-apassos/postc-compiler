@@ -8,31 +8,44 @@ import postc.grammar.PostCParser;
 
 import java.util.List;
 
-public class AstBuilder extends PostCBaseVisitor<Object>{
+public class AstBuilder extends PostCBaseVisitor<Object> {
 
     @Override
     public Program visitProg(PostCParser.ProgContext ctx) {
-        List<FuncDecl> functions = ctx.funcDecl().stream().map(this::visitFuncDecl).toList();
+        List<FuncDecl> functions = ctx.funcDecl().stream()
+                .map(this::visitFuncDecl)
+                .toList();
         return new Program(functions);
     }
 
     @Override
-    public FuncDecl visitFuncDecl(PostCParser.FuncDeclContext ctx){
+    public FuncDecl visitFuncDecl(PostCParser.FuncDeclContext ctx) {
         String name = ctx.ID().getText();
-        Type returnType = Type.fromString(ctx.type().getText());
-        List<Param> params = ctx.paramList() == null? List.of() : ctx.paramList().param().stream().map(this::visitParam).toList();
+        Type returnType = visitType(ctx.type());
+        List<Param> params = ctx.paramList() == null
+                ? List.of()
+                : ctx.paramList().param().stream().map(this::visitParam).toList();
         List<Stmt> body = visitBlock(ctx.block());
         return new FuncDecl(name, returnType, params, body);
     }
 
-    @Override 
-    public Param visitParam(PostCParser.ParamContext ctx){
-        return new Param(ctx.ID().getText(), Type.fromString(ctx.type().getText()));
+    @Override
+    public Param visitParam(PostCParser.ParamContext ctx) {
+        return new Param(ctx.ID().getText(), visitType(ctx.type()));
     }
 
-    @Override 
-    public List<Stmt> visitBlock(PostCParser.BlockContext ctx){
-        return ctx.stmt().stream().map(stmtCtx -> (Stmt) visit(stmtCtx)).toList();
+    @Override
+    public Type visitType(PostCParser.TypeContext ctx) {
+        var base = Type.BaseType.fromString(ctx.baseType().getText());
+        int dims = ctx.LBRACKET().size();
+        return new Type(base, dims);
+    }
+
+    @Override
+    public List<Stmt> visitBlock(PostCParser.BlockContext ctx) {
+        return ctx.stmt().stream()
+                .map(stmtCtx -> (Stmt) visit(stmtCtx))
+                .toList();
     }
 
     // --- Comandos (Statements) ---
@@ -41,7 +54,7 @@ public class AstBuilder extends PostCBaseVisitor<Object>{
     public Stmt visitVarDeclStmt(PostCParser.VarDeclStmtContext ctx) {
         var decl = ctx.varDecl();
         String name = decl.ID().getText();
-        Type type = Type.fromString(decl.type().getText());
+        Type type = visitType(decl.type());
         RpnExpr init = decl.rpnExpr() == null ? null : visitRpnExpr(decl.rpnExpr());
         return new Stmt.VarDecl(name, type, init);
     }
@@ -49,7 +62,20 @@ public class AstBuilder extends PostCBaseVisitor<Object>{
     @Override
     public Stmt visitAssignStmtRule(PostCParser.AssignStmtRuleContext ctx) {
         var assign = ctx.assignStmt();
-        return new Stmt.Assign(assign.ID().getText(), visitRpnExpr(assign.rpnExpr()));
+        String name = assign.ID().getText();
+        List<PostCParser.RpnExprContext> exprs = assign.rpnExpr();
+
+        // O último rpnExpr da regra é sempre o valor após o '='
+        RpnExpr value = visitRpnExpr(exprs.getLast());
+
+        if (exprs.size() == 1) {
+            return new Stmt.Assign(name, value);
+        }
+
+        List<RpnExpr> indices = exprs.subList(0, exprs.size() - 1).stream()
+                .map(this::visitRpnExpr)
+                .toList();
+        return new Stmt.ArrayAssign(name, indices, value);
     }
 
     @Override
@@ -102,6 +128,7 @@ public class AstBuilder extends PostCBaseVisitor<Object>{
     }
 
     // --- Expressões RPN e Átomos ---
+
     @Override
     public RpnExpr visitRpnExpr(PostCParser.RpnExprContext ctx) {
         List<Atom> atoms = ctx.atom().stream()
@@ -120,8 +147,25 @@ public class AstBuilder extends PostCBaseVisitor<Object>{
     }
 
     @Override
+    public Atom visitArrayAccess(PostCParser.ArrayAccessContext ctx) {
+        String name = ctx.ID().getText();
+        List<RpnExpr> indices = ctx.rpnExpr().stream()
+                .map(this::visitRpnExpr)
+                .toList();
+        return new Atom.ArrayAccess(name, indices);
+    }
+
+    @Override
     public Atom visitGroupedExpr(PostCParser.GroupedExprContext ctx) {
         return new Atom.GroupedExpr(visitRpnExpr(ctx.rpnExpr()));
+    }
+
+    @Override
+    public Atom visitArrayLit(PostCParser.ArrayLitContext ctx) {
+        List<RpnExpr> elements = ctx.argList() == null
+                ? List.of()
+                : ctx.argList().rpnExpr().stream().map(this::visitRpnExpr).toList();
+        return new Atom.ArrayLit(elements);
     }
 
     @Override
@@ -165,7 +209,7 @@ public class AstBuilder extends PostCBaseVisitor<Object>{
 
     @Override
     public Atom visitStackOperator(PostCParser.StackOperatorContext ctx) {
-        return new Atom.StackOp(ctx.stackOpe().getText());
+        return new Atom.StackOp(ctx.getText());
     }
 
     private String unescape(String s) {
@@ -176,5 +220,4 @@ public class AstBuilder extends PostCBaseVisitor<Object>{
                 .replace("\\\"", "\"")
                 .replace("\\\\", "\\");
     }
-
 }

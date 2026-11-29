@@ -13,6 +13,8 @@ public sealed interface Atom {
     record GroupedExpr(RpnExpr expr) implements Atom {}
     record Operator(String op) implements Atom {}
     record StackOp(String op) implements Atom {}
+    record ArrayLit(List<RpnExpr> elements) implements Atom {}
+    record ArrayAccess(String name, List<RpnExpr> indices) implements Atom {}
 
     record RpnExpr(List<Atom> atoms) {}
 }

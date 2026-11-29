@@ -1,0 +1,15 @@
+toVector float[] (a float, b float){
+    vetor float[] = [a, b];
+    return vetor;
+}
+
+main int (){
+    a float = 3;
+    b float = 5;
+    vetor float[];
+    vetor = toVector(a, b);
+
+    print(vetor);
+
+    return 0;
+}

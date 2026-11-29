@@ -6,16 +6,18 @@ prog: funcDecl+ EOF ; // Temporário
 // Formação de expressões
 rpnExpr: atom+; // Uma expressão RPN é uma sequência de um ou mais átomos
 
-atom : ID LPAREN argList? RPAREN  # FuncCall
-    | LPAREN rpnExpr RPAREN      # GroupedExpr
-    | INT                        # IntLit
-    | FLOAT                      # FloatLit
-    | BOOL                       # BoolLit
-    | CHAR                       # CharLit
-    | STRING                     # StringLit
-    | ID                         # VarRef
-    | op                         # Operator
-    | stackOpe                    # StackOperator
+atom : ID LPAREN argList? RPAREN      # FuncCall
+    | ID (LBRACKET rpnExpr RBRACKET)+ # ArrayAccess
+    | LPAREN rpnExpr RPAREN           # GroupedExpr
+    | LBRACKET argList? RBRACKET      # ArrayLit
+    | INT                             # IntLit
+    | FLOAT                           # FloatLit
+    | BOOL                            # BoolLit
+    | CHAR                            # CharLit
+    | STRING                          # StringLit
+    | ID                              # VarRef
+    | op                              # Operator
+    | stackOpe                        # StackOperator
     ;
 
 argList : rpnExpr (COMMA rpnExpr)* ;
@@ -31,8 +33,8 @@ stackOpe : DUP | SWAP ;
 funcDecl  : ID type LPAREN paramList? RPAREN block ;
 paramList : param (COMMA param)* ;
 param     : ID type ;
-type      : INT_T | FLOAT_T | CHAR_T | STRING_T | BOOL_T | VOID_T ;
-
+type      : baseType (LBRACKET RBRACKET)* ;
+baseType  : INT_T | FLOAT_T | CHAR_T | STRING_T | BOOL_T | VOID_T ;
 block     : LBRACE stmt* RBRACE ;
 
 stmt : varDecl SEMI         # VarDeclStmt
@@ -46,7 +48,7 @@ stmt : varDecl SEMI         # VarDeclStmt
     ;
 
 varDecl    : ID type (ASSIGN rpnExpr)? ;
-assignStmt : ID ASSIGN rpnExpr ;
+assignStmt : ID (LBRACKET rpnExpr RBRACKET)* ASSIGN rpnExpr ;
 ifStmt     : IF LPAREN rpnExpr RPAREN block (ELSE (ifStmt | block))? ;
 whileStmt   : WHILE LPAREN rpnExpr RPAREN block ;
 
