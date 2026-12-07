@@ -5,6 +5,7 @@ import postc.grammar.PostCParser;
 
 import postc.ast.AstBuilder;
 import postc.ast.Program;
+import postc.semantic.SemanticAnalyzer;
 
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
@@ -28,9 +29,16 @@ public class Main {
 
         if (parser.getNumberOfSyntaxErrors() == 0) {
             Program program = new AstBuilder().visitProg(tree);
-            System.out.println("AST construída com sucesso!");
-            System.out.println(program);
+            var analyzer = new SemanticAnalyzer();
+            var errors = analyzer.analyze(program);
+
+            if(errors.isEmpty()){
+                System.out.println("Análise semântica OK!");
+            }
+            else{
+                System.err.println("Erros semântcos encontrados:");
+                errors.forEach(e -> System.err.println("-" + e));
+            }
         }
     }
-
 }
