@@ -19,17 +19,25 @@ public class SemanticAnalyzer {
 
     private final SymbolTable symbols = new SymbolTable();
     private final List<String> errors = new ArrayList<>();
+    private static final Set<String> POLYMORPHIC_BUILTINS = Set.of("print", "len", "abs");
+
+    private void registerBuiltins() {
+        symbols.defineFunction("scan", new FuncSignature(T_STRING, List.of()));
+        symbols.defineFunction("readInt", new FuncSignature(T_INT, List.of()));
+        symbols.defineFunction("readFloat", new FuncSignature(T_FLOAT, List.of()));
+    }
 
     private Type currentReturnType;
     private int loopDepth = 0;
 
     public List<String> analyze(Program program) {
         errors.clear();
+        registerBuiltins();
 
         // 1ª passada: registra todas as funções (permite recursão e chamadas fora de ordem)
         for (FuncDecl func : program.functions()) {
-            if (func.name().equals("print")) {
-                error("Não é possível redefinir a função nativa 'print'.");
+            if (POLYMORPHIC_BUILTINS.contains(func.name())) {
+                error("Não é possível redefinir a função nativa '" + func.name() + "'.");
                 continue;
             }
             List<Type> paramTypes = func.params().stream().map(Param::type).toList();
@@ -266,19 +274,75 @@ public class SemanticAnalyzer {
     }
 
     private Type evalFuncCall(String name, List<RpnExpr> args) {
-        // Função nativa: print(x) -> aceita qualquer tipo exceto void
+        /// Função nativa: print(x) ou print(formato, args...)
         if (name.equals("print")) {
+            if (args.isEmpty()) {
+                error("Função nativa 'print' espera pelo menos 1 argumento.");
+                return null;
+            }
+
+            if (args.size() == 1) {
+                Type argType = evalRpnExpr(args.getFirst(), true);
+                if (argType == null) return null;
+                if (argType.equals(T_VOID)) {
+                    error("Função nativa 'print' não aceita argumento do tipo void.");
+                    return null;
+                }
+                return T_VOID;
+            }
+
+            // Modo formatado: print("texto %d ...", arg1, arg2, ...)
+            Type fmtType = evalRpnExpr(args.getFirst(), true);
+            if (fmtType != null && !fmtType.equals(T_STRING)) {
+                error("Quando 'print' recebe múltiplos argumentos, o primeiro deve ser string, obtido " + formatType(fmtType) + ".");
+            }
+
+            List<Type> valueTypes = new ArrayList<>();
+            for (int i = 1; i < args.size(); i++) {
+                Type t = evalRpnExpr(args.get(i), true);
+                if (t != null && t.equals(T_VOID)) {
+                    error("Argumento " + (i + 1) + " de 'print' não pode ser void.");
+                }
+                valueTypes.add(t);
+            }
+
+            // Se o 1º argumento for uma string literal, valida os especificadores (%d, %f, %s, %c, %b)
+            var firstAtoms = args.getFirst().atoms();
+            if (firstAtoms.size() == 1 && firstAtoms.getFirst() instanceof Atom.StringLit(var fmt)) {
+                validatePrintFormat(fmt, valueTypes);
+            }
+
+            return T_VOID;
+        }
+
+        // Função nativa: len(x) -> aceita array ou string, retorna int
+        if (name.equals("len")) {
             if (args.size() != 1) {
-                error("Função nativa 'print' espera 1 argumento, mas recebeu " + args.size() + ".");
+                error("Função nativa 'len' espera 1 argumento, mas recebeu " + args.size() + ".");
                 return null;
             }
             Type argType = evalRpnExpr(args.getFirst(), true);
             if (argType == null) return null;
-            if (argType.equals(T_VOID)) {
-                error("Função nativa 'print' não aceita argumento do tipo void.");
+            if (!argType.isArray() && !argType.equals(T_STRING)) {
+                error("Função nativa 'len' espera um array ou string, obtido " + formatType(argType) + ".");
                 return null;
             }
-            return T_VOID;
+            return T_INT;
+        }
+
+        // Função nativa: abs(x) -> aceita int ou float, retorna o mesmo tipo
+        if (name.equals("abs")) {
+            if (args.size() != 1) {
+                error("Função nativa 'abs' espera 1 argumento, mas recebeu " + args.size() + ".");
+                return null;
+            }
+            Type argType = evalRpnExpr(args.getFirst(), true);
+            if (argType == null) return null;
+            if (!isNumeric(argType)) {
+                error("Função nativa 'abs' espera int ou float, obtido " + formatType(argType) + ".");
+                return null;
+            }
+            return argType;
         }
 
         FuncSignature sig = symbols.lookupFunction(name);
@@ -336,6 +400,20 @@ public class SemanticAnalyzer {
             return true;
         }
 
+        if (op.equals("sqrt")) {
+            if (stack.isEmpty()) {
+                error("Stack underflow no operador 'sqrt'.");
+                return false;
+            }
+            Type a = stack.pop();
+            if (!isNumeric(a)) {
+                error("Operador 'sqrt' requer tipo numérico, obtido " + formatType(a) + ".");
+                return false;
+            }
+            stack.push(T_FLOAT);
+            return true;
+        }
+
         if (stack.size() < 2) {
             error("Stack underflow no operador '" + op + "': necessários 2 operandos.");
             return false;
@@ -344,7 +422,7 @@ public class SemanticAnalyzer {
         Type left = stack.pop();
 
         switch (op) {
-            case "+", "-", "*", "/" -> {
+            case "+", "-", "*", "/", "^" -> {
                 if (!isNumeric(left) || !isNumeric(right)) {
                     error("Operador '" + op + "' requer tipos numéricos, obtido " + formatType(left) + " e " + formatType(right) + ".");
                     return false;
@@ -400,5 +478,50 @@ public class SemanticAnalyzer {
 
     private void error(String message) {
         errors.add(message);
+    }
+
+    // Método auxiliar para variáveis nos argumentos de print
+    private void validatePrintFormat(String fmt, List<Type> argTypes) {
+        List<Character> specifiers = new ArrayList<>();
+
+        for (int i = 0; i < fmt.length(); i++) {
+            if (fmt.charAt(i) == '%') {
+                if (i + 1 >= fmt.length()) {
+                    error("Especificador de formato incompleto no final da string em 'print'.");
+                    return;
+                }
+                char spec = fmt.charAt(++i);
+                if (spec == '%') continue; // '%%' imprime um '%' literal
+                specifiers.add(spec);
+            }
+        }
+
+        if (specifiers.size() != argTypes.size()) {
+            error("Formato de 'print' espera " + specifiers.size() + " argumento(s), mas recebeu " + argTypes.size() + ".");
+            return;
+        }
+
+        for (int i = 0; i < specifiers.size(); i++) {
+            char spec = specifiers.get(i);
+            Type actual = argTypes.get(i);
+            if (actual == null) continue;
+
+            boolean valid = switch (spec) {
+                case 'd' -> actual.equals(T_INT);
+                case 'f' -> isNumeric(actual); // aceita float e promove int -> float
+                case 's' -> actual.equals(T_STRING);
+                case 'c' -> actual.equals(T_CHAR);
+                case 'b' -> actual.equals(T_BOOL);
+                case 'v' -> true;
+                default -> {
+                    error("Especificador desconhecido '%" + spec + "' em 'print'. Use %d, %f, %s, %c, %b ou %%.");
+                    yield true; // evita erro duplicado abaixo
+                }
+            };
+
+            if (!valid) {
+                error("Especificador '%" + spec + "' em 'print' incompatível com tipo " + formatType(actual) + " (argumento " + (i + 2) + ").");
+            }
+        }
     }
 }

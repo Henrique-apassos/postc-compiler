@@ -25,6 +25,7 @@ argList : rpnExpr (COMMA rpnExpr)* ;
 op : PLUS | MINUS | MUL | DIV 
     | LE | GE | EQ | NEQ | LT | GT
     | AND | OR | NOT
+    | SQRT | POW
     ;
 
 stackOpe : DUP | SWAP ;
@@ -85,6 +86,8 @@ ASSIGN : '=' ;
 AND    : '&&' ;
 OR     : '||' ;
 NOT    : '!'  ;
+SQRT : 'sqrt' ;
+POW    : '^' ;
 
 // Operadores de pilha
 DUP    : 'dup' ;
