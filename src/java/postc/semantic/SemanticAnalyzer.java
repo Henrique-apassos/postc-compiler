@@ -30,8 +30,13 @@ public class SemanticAnalyzer {
     private Type currentReturnType;
     private int loopDepth = 0;
 
-    public List<String> analyze(Program program) {
+    private final Map<RpnExpr, Type> exprTypes = new IdentityHashMap<>();
+    private final Map<Atom, Type> atomTypes = new IdentityHashMap<>();
+
+    public TypedAst analyze(Program program) {
         errors.clear();
+        exprTypes.clear();
+        atomTypes.clear();
         registerBuiltins();
 
         // 1ª passada: registra todas as funções (permite recursão e chamadas fora de ordem)
@@ -51,7 +56,13 @@ public class SemanticAnalyzer {
             analyzeFunction(func);
         }
 
-        return Collections.unmodifiableList(errors);
+        return new TypedAst(
+                program,
+                Collections.unmodifiableMap(exprTypes),
+                Collections.unmodifiableMap(atomTypes),
+                Collections.unmodifiableList(errors)
+        );
+
     }
 
     private void analyzeFunction(FuncDecl func) {
@@ -256,21 +267,31 @@ public class SemanticAnalyzer {
                     if (!applyOperator(op, stack)) return null;
                 }
             }
+            // Registra o tipo produzido por este átomo (ou void, no caso de FuncCall void)
+            if (atom instanceof Atom.FuncCall && stack.isEmpty()) {
+                atomTypes.put(atom, T_VOID);
+            } else if (!stack.isEmpty()) {
+                atomTypes.put(atom, stack.peek());
+            }
         }
 
+        Type result;
         if (requireValue) {
             if (stack.size() != 1) {
                 error("Expressão RPN inválida: esperado 1 valor na pilha ao final, mas restaram " + stack.size() + ".");
                 return null;
             }
-            return stack.pop();
+            result = stack.pop();
         } else {
             if (stack.size() > 1) {
                 error("Expressão solta deixou " + stack.size() + " valores sobrando na pilha.");
                 return null;
             }
-            return stack.isEmpty() ? T_VOID : stack.pop();
+            result = stack.isEmpty() ? T_VOID : stack.pop();
         }
+
+        exprTypes.put(expr, result);
+        return result;
     }
 
     private Type evalFuncCall(String name, List<RpnExpr> args) {
