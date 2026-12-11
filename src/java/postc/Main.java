@@ -2,7 +2,8 @@ package postc;
 
 import postc.grammar.PostCLexer;
 import postc.grammar.PostCParser;
-
+import postc.ir.TacGenerator;
+import postc.ir.TacInstr;
 import postc.ast.AstBuilder;
 import postc.ast.Program;
 import postc.semantic.SemanticAnalyzer;
@@ -35,9 +36,19 @@ public class Main {
             if (typedAst.hasErrors()) {
                 System.err.println("Erros semânticos encontrados:");
                 typedAst.errors().forEach(e -> System.err.println(" - " + e));
-            } else {
-                System.out.println("Análise semântica OK! AST tipada pronta para geração de código.");
-                // Próximo passo: passar typedAst para o gerador de código
+            }
+            else {
+                System.out.println("Análise semântica OK! Gerando TAC...\n");
+                var tacFunctions = new TacGenerator(typedAst).generate();
+
+                for (var func : tacFunctions) {
+                    System.out.println("func " + func.name() + "(" + String.join(", ", func.params()) + "):");
+                    for (TacInstr instr : func.instructions()) {
+                        String indent = (instr instanceof TacInstr.Label) ? "" : "    ";
+                        System.out.println(indent + instr);
+                    }
+                    System.out.println();
+                }
             }
         }
     }
