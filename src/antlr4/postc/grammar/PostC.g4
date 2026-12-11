@@ -22,7 +22,7 @@ atom : ID LPAREN argList? RPAREN      # FuncCall
 
 argList : rpnExpr (COMMA rpnExpr)* ;
 
-op : PLUS | MINUS | MUL | DIV 
+op : PLUS | MINUS | MUL | DIV | MOD
     | LE | GE | EQ | NEQ | LT | GT
     | AND | OR | NOT
     | SQRT | POW
@@ -82,6 +82,7 @@ PLUS   : '+' ;
 MINUS  : '-' ;
 MUL    : '*' ;
 DIV    : '/' ;
+MOD    : '%' ;
 ASSIGN : '=' ;
 AND    : '&&' ;
 OR     : '||' ;

@@ -439,6 +439,7 @@ public class SemanticAnalyzer {
             error("Stack underflow no operador '" + op + "': necessários 2 operandos.");
             return false;
         }
+
         Type right = stack.pop();
         Type left = stack.pop();
 
@@ -473,6 +474,14 @@ public class SemanticAnalyzer {
                     return false;
                 }
                 stack.push(T_BOOL);
+                return true;
+            }
+            case "%" -> {
+                if(!left.equals(T_INT) || !right.equals(T_INT)){
+                    error("Operador '" + op + "' exige operandos do tipo int");
+                    return false;
+                }
+                stack.push(T_INT);
                 return true;
             }
             default -> {
