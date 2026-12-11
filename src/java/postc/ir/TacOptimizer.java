@@ -1,0 +1,270 @@
+package postc.ir;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import postc.ir.TacGenerator.TacFunction;
+
+public class TacOptimizer {
+
+    private static final int MAX_ITERATIONS = 10; // Impedir Loop infinito de melhoria não muito eficiente
+
+    public List<TacFunction> optimize(List<TacFunction> functions){
+        List<TacFunction> optimized = new ArrayList<>();
+        for(TacFunction func : functions){
+            optimized.add(optimizeFunction(func));
+        }
+        return optimized;
+    }
+
+    private TacFunction optimizeFunction(TacFunction func){
+        List<TacInstr> code = new ArrayList<>(func.instructions());
+
+        for(int iter = 0; iter < MAX_ITERATIONS; iter++){
+            List<TacInstr> next = code;
+            next = constantFoldingAndAlgebra(next);
+            next = peepholeFuseTemps(next);
+
+            if(next.equals(code)){
+                break;
+            }
+            code = next;
+        }
+
+        return  new TacFunction(func.name(), func.params(), code);
+    }
+
+    // 1 - Constant Folding (simplifica constantes) & Simplificação Algébrica
+
+    private List<TacInstr> constantFoldingAndAlgebra(List<TacInstr> code){
+        List<TacInstr> out = new ArrayList<>();
+
+        for(TacInstr instr : code){
+            switch(instr){
+                case TacInstr.BinaryOp(var dst, var left, var op, var right) -> {
+                    String folded = tryFoldBinary(left, op, right);
+                    if(folded != null){
+                        out.add(new TacInstr.Copy(dst, folded));
+                        continue;
+                    }
+                    TacInstr simplified = trySimplifyAlgebra(dst, left, op, right);
+                    out.add(simplified != null ? simplified : instr);
+                }
+
+                case TacInstr.UnaryOp(var dst, var op, var arg) -> {
+                    String folded = tryFoldUnary(op, arg);
+                    out.add(folded != null ? new TacInstr.Copy(dst, folded) : instr);
+                }
+
+                case TacInstr.IfFalse(var cond, var label) -> {
+                    if(cond.equals("true")){
+                        // Nunca salta: remove a instrução
+                    }
+                    else if(cond.equals("false")){
+                        // Sempre salta: vira desvio incondicional
+                        out.add(new TacInstr.Goto(label));
+                    }
+                    else{
+                        out.add(instr);
+                    }
+                }
+                default -> out.add(instr);
+            }
+        }
+
+        return out;
+    }
+
+    private String tryFoldBinary(String left, String op, String right){
+        // Operações binárias
+        if(isBool(left) && isBool(right)){
+            boolean a = Boolean.parseBoolean(left);
+            boolean b = Boolean.parseBoolean(right);
+            return switch(op){
+                case "&&" -> String.valueOf(a && b);
+                case "||" -> String.valueOf(a || b);
+                case "==" -> String.valueOf(a == b);
+                case "!=" -> String.valueOf(a != b);
+                default -> null;
+            };
+        }
+
+        // Operações inteiras
+        if(isInt(left) && isInt(right)){
+            long a = Long.parseLong(left);
+            long b = Long.parseLong(right);
+            return switch(op){
+                case "+" -> String.valueOf(a + b);
+                case "-" -> String.valueOf(a - b);
+                case "*" -> String.valueOf(a * b);
+                case "/" -> (b != 0) ? String.valueOf(a / b) : null;
+                case "%" -> (b != 0) ? String.valueOf(a % b) : null;
+                case "^" -> String.valueOf(Math.pow(a, b));
+                case "<" -> String.valueOf(a < b);
+                case "<=" -> String.valueOf(a <= b);
+                case ">" -> String.valueOf(a > b);
+                case ">=" -> String.valueOf(a >= b);
+                case "==" -> String.valueOf(a == b);
+                case "!=" -> String.valueOf(a != b);
+                default -> null;
+            };
+        }
+
+        // Operações em ponto flutuante
+        if(isNumber(left) && isNumber(right)){
+            double a = Double.parseDouble(left);
+            double b = Double.parseDouble(right);
+            return switch(op){
+                case "+" -> String.valueOf(a + b);
+                case "-" -> String.valueOf(a - b);
+                case "*" -> String.valueOf(a * b);
+                case "/" -> (b != 0.0) ? String.valueOf(a / b) : null;
+                case "^" -> String.valueOf(Math.pow(a, b));
+                case "<" -> String.valueOf(a < b);
+                case "<=" -> String.valueOf(a <= b);
+                case ">" -> String.valueOf(a > b);
+                case ">=" -> String.valueOf(a >= b);
+                case "==" -> String.valueOf(a == b);
+                case "!=" -> String.valueOf(a != b);
+                default -> null;
+            };
+        }
+        return null;
+    }
+
+    private String tryFoldUnary(String op, String arg){
+        if(op.equals("!") && isBool(arg)){
+            return String.valueOf(!Boolean.parseBoolean(arg));
+        }
+        if(op.equals("sqrt") && isNumber(arg)){
+            double val = Double.parseDouble(arg);
+            if (val >= 0){
+                return String.valueOf(Math.sqrt(val));
+            }
+        }
+        return null;
+    }
+
+    private TacInstr trySimplifyAlgebra(String dst, String left, String op, String right){
+        return switch(op){
+            case "+" -> {
+                if(isZero(right)) yield new TacInstr.Copy(dst, left);
+                if(isZero(left)) yield new TacInstr.Copy(dst, right);
+                yield null;
+            }
+            case "-" -> isZero(right) ? new TacInstr.Copy(dst, left) : null;
+            case "*" -> {
+                if(isZero(right) || isZero(left)) yield new TacInstr.Copy(dst, "0");
+                if(isOne(right)) yield new TacInstr.Copy(dst, left);
+                if(isOne(left)) yield new TacInstr.Copy(dst, right);
+                yield null;
+            }
+            case "/" -> isOne(right) ? new TacInstr.Copy(dst, left) : null;
+            default -> null;
+        };
+    }
+
+    // 2 - Peephole: fundir temporários de uso único (t0 = expr; x = t0 -> x = expr)
+
+    private List<TacInstr> peepholeFuseTemps(List<TacInstr> code){
+        Map<String, Integer> reads = countReads(code);
+        List<TacInstr> out = new ArrayList<>();
+
+        for(int i = 0; i < code.size(); i++){
+            TacInstr curr = code.get(i);
+
+            if(i + 1 < code.size() && code.get(i+1) instanceof TacInstr.Copy(var dst, var src)){
+                String def = definedVar(curr);
+                if(def != null && isTemp(def) && def.equals(src) && reads.getOrDefault(def, 0) == 1){
+                    TacInstr fused = replaceDestination(curr, dst);
+                    if(fused != null){
+                        out.add(fused);
+                        i++; // Pula o copy que foi fundido 
+                        continue;
+                    }
+                }
+            }
+
+            out.add(curr);
+        }
+
+        return out;
+    }
+
+    private TacInstr replaceDestination(TacInstr instr, String newDst){
+        return switch(instr){
+            case TacInstr.BinaryOp(_, var l, var op, var r) -> new TacInstr.BinaryOp(newDst, l, op, r);
+            case TacInstr.UnaryOp(_,var op, var arg) -> new TacInstr.UnaryOp( newDst, op, arg);
+            case TacInstr.Call(_, var fn, var argc) -> new TacInstr.Call(newDst, fn, argc);
+            case TacInstr.ArrayLoad(_, var arr, var idx) -> new TacInstr.ArrayLoad(newDst, arr, idx);
+            case TacInstr.NewArray(_, var size) -> new TacInstr.NewArray(newDst, size);
+            default -> null;
+        };
+    }
+    
+    // Utilitários
+    private boolean isBool(String s){
+        return s.equals("true") || s.equals("false");
+    }
+    private boolean isInt(String s){
+        return s.matches("-?\\d+");
+    }
+    private boolean isNumber(String s) {
+        return s.matches("-?\\d+(\\.\\d+)?");
+    }
+    private boolean isZero(String s){
+        return s.equals("0") || s.equals("0.0");
+    }
+    private boolean isOne(String s){
+        return s.equals("1") || s.equals("1.0");
+    }
+    private boolean isTemp(String s){
+        return s.length() >= 2 && s.charAt(0) == 't' && Character.isDigit(s.charAt(1));
+    }
+
+    private Map<String, Integer> countReads(List<TacInstr> code){
+        Map<String, Integer> counts = new HashMap<>();
+        for(TacInstr instr : code){
+            switch(instr){
+                case TacInstr.Copy(_, var src) -> inc(counts, src);
+                case TacInstr.UnaryOp(_, _, var arg) -> inc(counts, arg);
+                case TacInstr.BinaryOp(_, var left, _, var right) -> {
+                    inc(counts, left);
+                    inc(counts, right);
+                }
+                case TacInstr.IfFalse(_, var label) -> inc(counts, label);
+                case TacInstr.Param(var arg) -> inc(counts, arg);
+                case TacInstr.Return(var val) -> {
+                    if(val != null) inc(counts, val);
+                }
+                case TacInstr.ArrayLoad(_, var arr, var idx) -> {
+                    inc(counts, arr);
+                    inc(counts, idx);
+                }
+                case TacInstr.ArrayStore(var arr, var idx, var val) -> {
+                    inc(counts, arr);
+                    inc(counts, idx);
+                    inc(counts, val);
+                }
+                default -> {}
+            };
+        }
+        return counts;
+    }
+    private void inc(Map<String, Integer> map, String operand){
+        map.merge(operand, 1, Integer::sum);
+    }
+    private String definedVar(TacInstr instr){
+        return switch(instr){
+            case TacInstr.Copy(var dst, _) -> dst;
+            case TacInstr.UnaryOp(var dst, _, _) -> dst;
+            case TacInstr.BinaryOp(var dst, _, _, _) -> dst;
+            case TacInstr.Call(var dst, _, _ ) -> dst;
+            case TacInstr.NewArray(var dst, _) -> dst;
+            case TacInstr.ArrayLoad(var dst, _, _) -> dst;
+            default -> null;
+        };
+    }
+}

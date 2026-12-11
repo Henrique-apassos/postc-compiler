@@ -29,7 +29,7 @@ public sealed interface TacInstr{
             return (dst == null) ? call : dst + " = " + call;
         }
     }
-    record Rerturn(String value) implements TacInstr{
+    record Return(String value) implements TacInstr{
         @Override public String toString() {
             return (value == null) ? "return" : "return " + value;
         }

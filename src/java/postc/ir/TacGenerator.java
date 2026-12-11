@@ -109,11 +109,11 @@ public class TacGenerator{
 
             case Stmt.Return(var value) -> {
                 if (value == null){
-                    emit(new TacInstr.Rerturn(null));
+                    emit(new TacInstr.Return(null));
                 }
                 else{
                     String val = genRpnExpr(value);
-                    emit(new TacInstr.Rerturn(val));
+                    emit(new TacInstr.Return(val));
                 }
             }
 
