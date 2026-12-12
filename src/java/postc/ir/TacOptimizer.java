@@ -26,6 +26,7 @@ public class TacOptimizer {
             List<TacInstr> next = code;
             next = constantFoldingAndAlgebra(next);
             next = peepholeFuseTemps(next);
+            next = copyAndConstantPropagation(next);
 
             if(next.equals(code)){
                 break;
@@ -204,6 +205,87 @@ public class TacOptimizer {
         };
     }
     
+    // 3 - Propagação de cópias e constantes (dentro de cada bloco básico)
+    
+    private List<TacInstr> copyAndConstantPropagation(List<TacInstr> code){
+        List<TacInstr> out = new ArrayList<>();
+        Map<String, String> env = new HashMap<>();
+
+        for(TacInstr instr : code){
+            if(instr instanceof TacInstr.Label){
+                env.clear(); // Limpa o ambiente para não propagar valores de outro caminho
+                out.add(instr);
+                continue;
+            }
+
+            switch(instr){
+                case TacInstr.Copy(var dst, var src) -> {
+                    String resolvedSrc = env.getOrDefault(src, src);
+                    invalidate(env, dst);
+                    if(!dst.equals(resolvedSrc)){
+                        env.put(dst, resolvedSrc);
+                        out.add(new TacInstr.Copy(dst, resolvedSrc));
+                    }
+                }
+                case TacInstr.UnaryOp(var dst, var op, var arg) -> {
+                    String rArg = env.getOrDefault(arg, arg);
+                    invalidate(env, dst);
+                    out.add(new TacInstr.UnaryOp(dst, op, rArg));
+                }
+                case TacInstr.BinaryOp(var dst, var left, var op, var right) -> {
+                    String rLeft = env.getOrDefault(left, left);
+                    String rRight = env.getOrDefault(right, right);
+                    invalidate(env, dst);
+                    out.add(new TacInstr.BinaryOp(dst, rLeft, op, rRight));
+                }
+                case TacInstr.IfFalse(var cond, var label) ->{
+                    String rCond = env.getOrDefault(cond, cond);
+                    out.add(new TacInstr.IfFalse(rCond, label));
+                    env.clear();
+                }
+                case TacInstr.Goto g -> {
+                    out.add(g);
+                    env.clear();
+                }
+                case TacInstr.Param(var arg) -> {
+                    out.add(new TacInstr.Param(env.getOrDefault(arg, arg)));
+                }
+                case TacInstr.Call(var dst, _, _) -> {
+                    if(dst != null) invalidate(env, dst);
+                    out.add(instr);
+                }
+                case TacInstr.Return(var val) -> {
+                    String rVal = (val == null) ? null : env.getOrDefault(val, val);
+                    out.add(new TacInstr.Return(rVal));
+                    env.clear();
+                }
+                case TacInstr.NewArray(var dst, _) -> {
+                    invalidate(env, dst);
+                    out.add(instr);
+                }
+                case TacInstr.ArrayLoad(var dst, var arr, var idx) -> {
+                    String rArr = env.getOrDefault(arr, arr);
+                    String rIdx = env.getOrDefault(idx, idx);
+                    invalidate(env, dst);
+                    out.add(new TacInstr.ArrayLoad(dst, rArr, rIdx));
+                }
+                case TacInstr.ArrayStore(var arr, var idx, var val) -> {
+                    String rArr = env.getOrDefault(arr, arr);
+                    String rIdx = env.getOrDefault(idx, idx);
+                    String rVal = env.getOrDefault(val, val);
+                    out.add(new TacInstr.ArrayStore(rArr, rIdx, rVal));
+                }
+                default -> out.add(instr);
+            };
+        }
+        return out;
+    }
+
+    private void invalidate(Map<String, String> env, String varName){
+        env.remove(varName);
+        env.entrySet().removeIf(e -> e.getValue().equals(varName));
+    }
+
     // Utilitários
     private boolean isBool(String s){
         return s.equals("true") || s.equals("false");
