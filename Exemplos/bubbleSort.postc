@@ -1,0 +1,46 @@
+bubbleSort void (array int[], n int){
+    i int = 0;
+    while (i (n 1 -) <){
+        trocou bool = false;
+
+        j int = 0;
+        while (j ((n i -) 1 -) < ){
+            if( array[j] array[j 1 +] >){
+                temp int = array[j];
+                array[j] = array[j 1 +];
+                array[j 1 +] = temp;
+                trocou = true;
+            }
+            j = (j 1 +);
+        }
+        i = (i 1 +);
+
+        if(trocou!){
+            break;
+        }
+    }
+}
+
+imprimirVetor void (array int[], n int){
+    i int = 0;
+    while(i n <){
+        print("%d ", array[i]);
+        i = (i 1 +);
+    }
+    print("\n");
+}
+
+main int (){
+    array int[] = [1,5,6,2,3,8,9,4];
+    n int = len(array);
+
+    print("Vetor Original: ");
+    imprimirVetor(array, n);
+
+    bubbleSort(array, n);
+
+    print("Vetor Ordenado: ");
+    imprimirVetor(array, n);
+
+    return 0;
+}

@@ -4,6 +4,7 @@ import postc.grammar.PostCLexer;
 import postc.grammar.PostCParser;
 import postc.ir.TacGenerator;
 import postc.ir.TacInstr;
+import postc.ir.TacOptimizer;
 import postc.ast.AstBuilder;
 import postc.ast.Program;
 import postc.semantic.SemanticAnalyzer;
@@ -40,8 +41,10 @@ public class Main {
             else {
                 System.out.println("Análise semântica OK! Gerando TAC...\n");
                 var tacFunctions = new TacGenerator(typedAst).generate();
+                var optimizedTac = new TacOptimizer().optimize(tacFunctions);
 
-                for (var func : tacFunctions) {
+                System.out.println("=== Tac Otimizado ===");
+                for (var func : optimizedTac) {
                     System.out.println("func " + func.name() + "(" + String.join(", ", func.params()) + "):");
                     for (TacInstr instr : func.instructions()) {
                         String indent = (instr instanceof TacInstr.Label) ? "" : "    ";
