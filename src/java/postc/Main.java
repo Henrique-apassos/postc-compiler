@@ -4,6 +4,7 @@ import postc.grammar.PostCLexer;
 import postc.grammar.PostCParser;
 import postc.ir.TacGenerator;
 import postc.ir.TacInstr;
+import postc.ir.TacInterpreter;
 import postc.ir.TacOptimizer;
 import postc.ast.AstBuilder;
 import postc.ast.Program;
@@ -52,6 +53,9 @@ public class Main {
                     }
                     System.out.println();
                 }
+
+                System.out.println("=== Executando Programa ===");
+                new TacInterpreter().run(optimizedTac);
             }
         }
     }

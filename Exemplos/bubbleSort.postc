@@ -11,9 +11,9 @@ bubbleSort void (array int[], n int){
                 array[j 1 +] = temp;
                 trocou = true;
             }
-            j = (j 1 +);
+            j++;
         }
-        i = (i 1 +);
+        i++;
 
         if(trocou!){
             break;
@@ -25,13 +25,13 @@ imprimirVetor void (array int[], n int){
     i int = 0;
     while(i n <){
         print("%d ", array[i]);
-        i = (i 1 +);
+        i++;
     }
     print("\n");
 }
 
 main int (){
-    array int[] = [1,5,6,2,3,8,9,4];
+    array int[] = [1,5,6,2,3,8,9,4,7];
     n int = len(array);
 
     print("Vetor Original: ");

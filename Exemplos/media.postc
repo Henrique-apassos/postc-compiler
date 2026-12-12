@@ -2,3 +2,12 @@ media float (a float, b float){
     resultado float = (a b +) 2 /; // Parênteses opicional
     return resultado;
 }
+
+main int (){
+    notas float[] = [8.7, 7.5];
+    media float = media(notas[0], notas[1]);
+
+    print("Sua media eh: %f \n", media);
+
+    return 0;
+}

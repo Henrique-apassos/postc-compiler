@@ -3,5 +3,13 @@ fibonacci int (n int){
         return n;
     }
     
-    return fibonacci (n 1 -) fibonacci( n 2 -) +;
+    return fibonacci(n 1 -) fibonacci(n 2 -) +;
+}
+
+main int(){
+    n int = 10;
+    fibo int = fibonacci(n);
+    print("%d \n", fibo);
+
+    return 0;
 }

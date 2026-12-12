@@ -9,7 +9,7 @@ main int (){
     vetor float[];
     vetor = toVector(a, b);
 
-    print(vetor);
+    print("%v \n",vetor);
 
     return 0;
 }
