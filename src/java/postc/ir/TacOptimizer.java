@@ -2,8 +2,10 @@ package postc.ir;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import postc.ir.TacGenerator.TacFunction;
 
@@ -27,6 +29,7 @@ public class TacOptimizer {
             next = constantFoldingAndAlgebra(next);
             next = peepholeFuseTemps(next);
             next = copyAndConstantPropagation(next);
+            next = deadCodeElimination(next);
 
             if(next.equals(code)){
                 break;
@@ -286,6 +289,55 @@ public class TacOptimizer {
         env.entrySet().removeIf(e -> e.getValue().equals(varName));
     }
 
+    // 4 - Eliminação de código morto (inalcançável, atribuições não lidas e labels)
+    private List<TacInstr> deadCodeElimination(List<TacInstr> code){
+        // Remove código inalcançável apos goto/return até o próximo Label
+        List<TacInstr> reachable = new ArrayList<>();
+        boolean unreachable = false;
+        for (TacInstr instr : code){
+            if(instr instanceof TacInstr.Label){
+                unreachable = false;
+                reachable.add(instr);
+            }
+            else if(!unreachable){
+                reachable.add(instr);
+                if(instr instanceof TacInstr.Goto || instr instanceof TacInstr.Return){
+                    unreachable = true;
+                }
+            }
+        }
+
+        // Remove atribuições puras cujo o destino nunca é lido
+        Map<String, Integer> reads = countReads(reachable);
+        List<TacInstr> live = new ArrayList<>();
+        for (TacInstr instr : reachable){
+            if(isPureAssignment(instr)){
+                String dst = definedVar(instr);
+                if(dst != null && reads.getOrDefault(dst, 0) == 0){
+                    continue;
+                }
+            }
+            live.add(instr);
+        }
+
+        // Remove labels que não são referenciados por nenhum Goto ou IfFalse
+        Set<String> usedLabels = new HashSet<>();
+        for(TacInstr instr : live){
+            if(instr instanceof TacInstr.Goto(var label)) usedLabels.add(label);
+            if(instr instanceof TacInstr.IfFalse(_, var label)) usedLabels.add(label);
+        }
+
+        List<TacInstr> cleaned = new ArrayList<>();
+        for(TacInstr instr : live){
+            if(instr instanceof TacInstr.Label(var name) && !usedLabels.contains(name)){
+                continue;
+            }
+            cleaned.add(instr);
+        }
+        
+        return cleaned;
+    }
+
     // Utilitários
     private boolean isBool(String s){
         return s.equals("true") || s.equals("false");
@@ -348,5 +400,12 @@ public class TacOptimizer {
             case TacInstr.ArrayLoad(var dst, _, _) -> dst;
             default -> null;
         };
+    }
+    private boolean isPureAssignment(TacInstr instr){
+        return instr instanceof TacInstr.Copy
+            || instr instanceof TacInstr.UnaryOp
+            || instr instanceof TacInstr.BinaryOp
+            || instr instanceof TacInstr.ArrayLoad
+            || instr instanceof TacInstr.NewArray;
     }
 }
