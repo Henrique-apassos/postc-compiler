@@ -288,6 +288,28 @@ public class SemanticAnalyzer {
                 case Atom.Operator(var op) -> {
                     if (!applyOperator(op, stack)) return null;
                 }
+
+                case Atom.IncDec(var name, var indices, var op, _) ->{
+                    Type targetType;
+                    if(indices.isEmpty()){
+                        targetType = symbols.lookupVar(name);
+                        if(targetType == null){
+                            error("Variável não declarada: '" + name + "'.");
+                            return null;
+                        }
+                    }
+                    else{
+                        targetType = resolveArrayAccess(name, indices);
+                        if(targetType == null) return null;
+                    }
+
+                    if(!isNumeric(targetType)){
+                        String sym = op.equals("+") ? "++" : "--";
+                        error("Operador '" + sym + "' requer tipo numérico, obitido " + formatType(targetType) + ".");
+                        return null;
+                    }
+                    stack.push(targetType);
+                }
             }
             // Registra o tipo produzido por este átomo (ou void, no caso de FuncCall void)
             if (atom instanceof Atom.FuncCall && stack.isEmpty()) {

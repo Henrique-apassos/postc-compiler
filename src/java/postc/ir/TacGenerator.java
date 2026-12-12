@@ -222,6 +222,45 @@ public class TacGenerator{
                     }
                 }
 
+                case Atom.IncDec(var name, var indices, var op, var isPrefix) -> {
+                    if(indices.isEmpty()){
+                        if(isPrefix){
+                            String next = newTemp();
+                            emit(new TacInstr.BinaryOp(next, name, op, "1"));
+                            emit(new TacInstr.Copy(name, next));
+                            stack.push(next);
+                        }
+                        else{
+                            String oldVal = newTemp();
+                            emit(new TacInstr.Copy(oldVal, name));
+                            String next = newTemp();
+                            emit(new TacInstr.BinaryOp(next, name, op, "1"));
+                            emit(new TacInstr.Copy(name, next));
+                            stack.push(oldVal);
+                        }
+                    }
+                    else{
+                        // Navega até o array final avaliando cada índice apenas uma vez
+                        String targetArr = name;
+                        for(int i = 0; i < indices.size(); i++){
+                            String idx = genRpnExpr(indices.get(i));
+                            String nextArr = newTemp();
+                            emit(new TacInstr.ArrayLoad(nextArr, targetArr, idx));
+                            targetArr = nextArr;
+                        }
+                        String lastIdx = genRpnExpr(indices.getLast());
+
+                        String oldVal = newTemp();
+                        emit(new TacInstr.ArrayLoad(oldVal, targetArr, lastIdx));
+
+                        String newVal = newTemp();
+                        emit(new TacInstr.BinaryOp(newVal, oldVal, op, "1"));
+                        emit(new TacInstr.ArrayStore(targetArr, lastIdx, newVal));
+
+                        stack.push(isPrefix ? newVal : oldVal);
+                    }
+                }
+
             }
         }
         return stack.isEmpty() ? null : stack.pop();

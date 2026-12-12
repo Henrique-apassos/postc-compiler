@@ -6,18 +6,20 @@ prog: funcDecl+ EOF ; // Temporário
 // Formação de expressões
 rpnExpr: atom+; // Uma expressão RPN é uma sequência de um ou mais átomos
 
-atom : ID LPAREN argList? RPAREN      # FuncCall
-    | ID (LBRACKET rpnExpr RBRACKET)+ # ArrayAccess
-    | LPAREN rpnExpr RPAREN           # GroupedExpr
-    | LBRACKET argList? RBRACKET      # ArrayLit
-    | INT                             # IntLit
-    | FLOAT                           # FloatLit
-    | BOOL                            # BoolLit
-    | CHAR                            # CharLit
-    | STRING                          # StringLit
-    | ID                              # VarRef
-    | op                              # Operator
-    | stackOpe                        # StackOperator
+atom : ID LPAREN argList? RPAREN                  # FuncCall
+    | (INC | DEC) ID (LBRACKET rpnExpr RBRACKET)* # PreIncDec
+    | ID (LBRACKET rpnExpr RBRACKET)* (INC | DEC) # PostIncDec
+    | ID (LBRACKET rpnExpr RBRACKET)+             # ArrayAccess
+    | LPAREN rpnExpr RPAREN                       # GroupedExpr
+    | LBRACKET argList? RBRACKET                  # ArrayLit
+    | INT                                         # IntLit
+    | FLOAT                                       # FloatLit
+    | BOOL                                        # BoolLit
+    | CHAR                                        # CharLit
+    | STRING                                      # StringLit
+    | ID                                          # VarRef
+    | op                                          # Operator
+    | stackOpe                                    # StackOperator
     ;
 
 argList : rpnExpr (COMMA rpnExpr)* ;
@@ -84,6 +86,8 @@ MUL    : '*' ;
 DIV    : '/' ;
 MOD    : '%' ;
 ASSIGN : '=' ;
+INC    : '++' ;
+DEC    : '--' ;
 AND    : '&&' ;
 OR     : '||' ;
 NOT    : '!'  ;

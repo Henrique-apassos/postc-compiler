@@ -220,4 +220,24 @@ public class AstBuilder extends PostCBaseVisitor<Object> {
                 .replace("\\\"", "\"")
                 .replace("\\\\", "\\");
     }
+
+    @Override
+    public Atom visitPreIncDec(PostCParser.PreIncDecContext ctx){
+        String name = ctx.ID().getText();
+        String op = (ctx.INC() != null) ? "+" : "-";
+        List<Atom.RpnExpr> indices = ctx.rpnExpr().stream()
+            .map(e -> (Atom.RpnExpr) visit(e))
+            .toList();
+        return new Atom.IncDec(name, indices, op, true);
+    }
+
+    @Override
+    public Atom visitPostIncDec(PostCParser.PostIncDecContext ctx){
+        String name = ctx.ID().getText();
+        String op = (ctx.INC() != null) ? "+" : "-";
+        List<Atom.RpnExpr> indices = ctx.rpnExpr().stream()
+            .map(e -> (Atom.RpnExpr) visit(e))
+            .toList();
+        return new Atom.IncDec(name, indices, op, false);
+    }
 }

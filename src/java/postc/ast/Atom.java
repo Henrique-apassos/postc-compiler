@@ -15,6 +15,7 @@ public sealed interface Atom {
     record StackOp(String op) implements Atom {}
     record ArrayLit(List<RpnExpr> elements) implements Atom {}
     record ArrayAccess(String name, List<RpnExpr> indices) implements Atom {}
+    record IncDec(String name, List<RpnExpr> indices, String op, boolean isPrefix) implements Atom {}
 
     record RpnExpr(List<Atom> atoms) {}
 }
