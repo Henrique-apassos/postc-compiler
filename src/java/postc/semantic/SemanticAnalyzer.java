@@ -32,11 +32,13 @@ public class SemanticAnalyzer {
 
     private final Map<RpnExpr, Type> exprTypes = new IdentityHashMap<>();
     private final Map<Atom, Type> atomTypes = new IdentityHashMap<>();
+    private final Set<Atom.FuncCall> varGroupCalls = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public TypedAst analyze(Program program) {
         errors.clear();
         exprTypes.clear();
         atomTypes.clear();
+        varGroupCalls.clear();
         registerBuiltins();
 
         // 1ª passada: registra todas as funções (permite recursão e chamadas fora de ordem)
@@ -60,7 +62,8 @@ public class SemanticAnalyzer {
                 program,
                 Collections.unmodifiableMap(exprTypes),
                 Collections.unmodifiableMap(atomTypes),
-                Collections.unmodifiableList(errors)
+                Collections.unmodifiableList(errors),
+                Collections.unmodifiableSet(varGroupCalls)      
         );
 
     }
@@ -235,11 +238,30 @@ public class SemanticAnalyzer {
                     if (elemType == null) return null;
                     stack.push(elemType);
                 }
+                case Atom.FuncCall call -> {
+                    String name = call.name();
+                    List<RpnExpr> args = call.args();
 
-                case Atom.FuncCall(var name, var args) -> {
+                    // Se não é função nativa nem declarada, tem 1 argumento e existe como variável:
+                    // trata como VarRef(name) seguido de GroupedExpr(args[0])
+                    if (!POLYMORPHIC_BUILTINS.contains(name)
+                            && symbols.lookupFunction(name) == null
+                            && args.size() == 1) {
+                        Type varType = symbols.lookupVar(name);
+                        if (varType != null) {
+                            varGroupCalls.add(call);
+                            stack.push(varType);
+                            Type innerType = evalRpnExpr(args.getFirst(), true);
+                            if (innerType == null)
+                                return null;
+                            stack.push(innerType);
+                            break;
+                        }
+                    }
+
                     Type retType = evalFuncCall(name, args);
-                    if (retType == null) return null;
-                    if (!retType.equals(T_VOID)) {
+                    if(retType == null) return  null;
+                    if(!retType.equals(T_VOID)){
                         stack.push(retType);
                     }
                 }

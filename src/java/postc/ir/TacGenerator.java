@@ -157,27 +157,37 @@ public class TacGenerator{
                         String idx = genRpnExpr(idxExpr);
                         String dst = newTemp();
                         emit(new TacInstr.ArrayLoad(dst, current, idx));
-                        current = idx;
+                        current = dst;
                     }
                     stack.push(current);
                 }
 
-                case Atom.FuncCall(var name, var args) -> {
-                    // Avalia todos os argumentos antes de emitir os 'param' (evita conflito em chamadas aninhadas)
+                case Atom.FuncCall call -> {
+                    if (typedAst.isVarGroup(call)) {
+                        stack.push(call.name());
+                        stack.push(genRpnExpr(call.args().getFirst()));
+                        break;
+                    }
+
+                    String name = call.name();
+                    List<RpnExpr> args = call.args();
+
+                    // Avalia todos os argumentos antes de emitir os 'param' (evita conflito em
+                    // chamadas aninhadas)
                     List<String> argVals = new ArrayList<>();
-                    for(RpnExpr arg:args){
+                    for(RpnExpr arg : args) {
                         argVals.add(genRpnExpr(arg));
                     }
-                    for (String val:argVals){
+                    for(String val : argVals) {
                         emit(new TacInstr.Param(val));
                     }
 
                     Type retType = typedAst.typeOf(atom);
                     boolean isVoid = (retType == null || retType.base() == BaseType.VOID);
-                    if(isVoid){
+                    if(isVoid) {
                         emit(new TacInstr.Call(null, name, argVals.size()));
                     }
-                    else{
+                    else {
                         String dst = newTemp();
                         emit(new TacInstr.Call(dst, name, argVals.size()));
                         stack.push(dst);
@@ -185,7 +195,7 @@ public class TacGenerator{
                 }
 
                 case Atom.StackOp(var op) -> {
-                    if(op.equals("dup")){
+                    if (op.equals("dup")) {
                         stack.push(stack.peek());
                     }
                     else if(op.equals("swap")){

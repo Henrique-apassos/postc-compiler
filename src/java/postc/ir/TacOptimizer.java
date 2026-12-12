@@ -368,7 +368,7 @@ public class TacOptimizer {
                     inc(counts, left);
                     inc(counts, right);
                 }
-                case TacInstr.IfFalse(_, var label) -> inc(counts, label);
+                case TacInstr.IfFalse(var cond,_) -> inc(counts, cond);
                 case TacInstr.Param(var arg) -> inc(counts, arg);
                 case TacInstr.Return(var val) -> {
                     if(val != null) inc(counts, val);
