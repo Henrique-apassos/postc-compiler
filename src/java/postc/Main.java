@@ -8,12 +8,14 @@ import postc.ir.TacInterpreter;
 import postc.ir.TacOptimizer;
 import postc.ast.AstBuilder;
 import postc.ast.Program;
+import postc.codegen.RiscVCodeGenerator;
 import postc.semantic.SemanticAnalyzer;
 import postc.semantic.TypedAst;
 
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
 
@@ -56,6 +58,12 @@ public class Main {
 
                 System.out.println("=== Executando Programa ===");
                 new TacInterpreter().run(optimizedTac);
+
+                System.out.println("\n=== Gerando Assembly RISC-V ===");
+                String asm = new RiscVCodeGenerator().generate(optimizedTac);
+                Path outPath = Path.of("output.s");
+                Files.writeString(outPath, asm);
+                System.out.println("Assembly salvo em: " + outPath.toAbsolutePath());
             }
         }
     }

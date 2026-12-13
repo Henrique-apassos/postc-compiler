@@ -37,7 +37,7 @@ public class TacOptimizer {
             code = next;
         }
 
-        return  new TacFunction(func.name(), func.params(), code);
+        return new TacFunction(func.name(), func.returnType(), func.params(), code, func.varTypes());
     }
 
     // 1 - Constant Folding (simplifica constantes) & Simplificação Algébrica

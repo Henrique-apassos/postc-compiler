@@ -1,3 +1,9 @@
+# Artefatos de compilação PostC / RISC-V
+output.s
+programa
+*.out
+core*
+
 # Arquivos de saída do Maven
 target/
 
