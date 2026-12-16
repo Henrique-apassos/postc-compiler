@@ -243,6 +243,9 @@ public class TacGenerator{
                         stack.push(b);
                         stack.push(a);
                     }
+                    else if (op.equals("pop")){
+                        stack.pop();
+                    }
                 }
 
                 case Atom.Operator(var op) -> {

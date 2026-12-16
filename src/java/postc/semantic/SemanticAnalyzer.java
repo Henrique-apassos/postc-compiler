@@ -294,6 +294,13 @@ public class SemanticAnalyzer {
                         stack.push(b);
                         stack.push(a);
                     }
+                    else if (op.equals("pop")){
+                        if (stack.isEmpty()) {
+                            error("Stack underflow em 'pop': pilha vazia.");
+                            return null;
+                        }
+                        stack.pop();
+                    }
                 }
 
                 case Atom.Operator(var op) -> {

@@ -30,7 +30,7 @@ op : PLUS | MINUS | MUL | DIV | MOD
     | SQRT | POW | NEG
     ;
 
-stackOpe : DUP | SWAP | OVER ;
+stackOpe : DUP | SWAP | OVER | POP ;
 
 // Declaração de função
 funcDecl  : ID type LPAREN paramList? RPAREN block ;
@@ -99,6 +99,7 @@ NEG    : 'neg' ;
 DUP    : 'dup' ;
 SWAP   : 'swap' ;
 OVER   : 'over' ;
+POP    : 'pop' ;
 
 // Delimitadores
 LPAREN   : '(' ;

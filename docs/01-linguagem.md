@@ -81,12 +81,13 @@ Em PostC, toda expressão é avaliada da esquerda para a direita usando uma **pi
 | **Relacionais** | `<`, `<=`, `>`, `>=`, `==`, `!=` | 2 | `n 1 <=` | `n <= 1` |
 | **Lógicos** | `&&`, `\|\|` | 2 | `x 0 > y 0 > &&` | `(x > 0) && (y > 0)` |
 | **Negação lógica** | `!` | 1 | `trocou !` | `!trocou` |
-| **Pilha** | `dup`, `swap`, `over` | 1 / 2 / 2 | `x dup *` / `a b swap -` | `x * x` / `b - a` |
+| **Pilha** | `dup`, `swap`, `over`, `pop` | 1 / 2 / 2 / 1 | `x dup *` / `a b swap -` | `x * x` / `b - a` |
 
 * **`neg`**: inverte o sinal do valor numérico (`int` ou `float`) no topo da pilha.
 * **`dup`**: duplica o elemento no topo da pilha (`a` $\rightarrow$ `a a`).
 * **`swap`**: inverte a posição dos dois elementos no topo da pilha. (`a b` $\rightarrow$ `b a`).
 * **`over`**: copia o segundo elemento da pilha para o topo (`a b` $\rightarrow$ `a b a`).
+* **`pop`**: descarta o elemento no topo da pilha (`a` $\rightarrow$ (vazio)), útil para ignorar valores intermediários ou retornos de funções mantendo seus efeitos colaterais.
 
 ### Agrupamento e Incremento/Decremento
 
