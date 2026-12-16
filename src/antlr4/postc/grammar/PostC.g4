@@ -27,10 +27,10 @@ argList : rpnExpr (COMMA rpnExpr)* ;
 op : PLUS | MINUS | MUL | DIV | MOD
     | LE | GE | EQ | NEQ | LT | GT
     | AND | OR | NOT
-    | SQRT | POW
+    | SQRT | POW | NEG
     ;
 
-stackOpe : DUP | SWAP ;
+stackOpe : DUP | SWAP | OVER ;
 
 // Declaração de função
 funcDecl  : ID type LPAREN paramList? RPAREN block ;
@@ -91,12 +91,14 @@ DEC    : '--' ;
 AND    : '&&' ;
 OR     : '||' ;
 NOT    : '!'  ;
-SQRT : 'sqrt' ;
+SQRT   : 'sqrt' ;
 POW    : '^' ;
+NEG    : 'neg' ;
 
 // Operadores de pilha
 DUP    : 'dup' ;
 SWAP   : 'swap' ;
+OVER   : 'over' ;
 
 // Delimitadores
 LPAREN   : '(' ;

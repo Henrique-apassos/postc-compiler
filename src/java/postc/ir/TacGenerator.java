@@ -237,10 +237,16 @@ public class TacGenerator{
                         stack.push(top);
                         stack.push(second);
                     }
+                    else if (op.equals("over")) {
+                        String b = stack.pop();
+                        String a = stack.peek();
+                        stack.push(b);
+                        stack.push(a);
+                    }
                 }
 
                 case Atom.Operator(var op) -> {
-                    if(op.equals("!") || op.equals("sqrt")){
+                    if(op.equals("!") || op.equals("sqrt") || op.equals("neg")){
                         String arg = stack.pop();
                         String dst = newTemp(atomType);
                         emit(new TacInstr.UnaryOp(dst, op, arg));

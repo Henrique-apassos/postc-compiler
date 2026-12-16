@@ -64,10 +64,10 @@ chmod +x postc.sh
 Para compilar um arquivo `.postc`, gerar o binário RISC-V e executá-lo no QEMU:
 
 ```bash
-./postc.sh Exemplos/bubbleSort.postc
-./postc.sh Exemplos/fibonacci.postc
-./postc.sh Exemplos/media.postc
-./postc.sh Exemplos/vetor.postc
+source postc.sh Exemplos/bubbleSort.postc
+source postc.sh Exemplos/fibonacci.postc
+source postc.sh Exemplos/media.postc
+source postc.sh Exemplos/vetor.postc
 ```
 
 ### Execução manual (passo a passo)

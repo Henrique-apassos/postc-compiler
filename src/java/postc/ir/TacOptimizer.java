@@ -148,6 +148,9 @@ public class TacOptimizer {
                 return String.valueOf(Math.sqrt(val));
             }
         }
+        if(op.equals("neg") && isNumber(arg)){
+            return arg.startsWith("-") ? arg.substring(1) : "-" + arg;
+        }
         return null;
     }
 

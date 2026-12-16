@@ -189,6 +189,12 @@ public class TacInterpreter {
         return switch(op){
             case "!" -> !(Boolean) arg;
             case "sqrt" -> Math.sqrt(((Number) arg).doubleValue());
+            case "neg" -> {
+                if (arg instanceof Double || arg instanceof Float){
+                    yield -((Number) arg).doubleValue();
+                }
+                yield -((Number) arg).longValue();
+            }
             default -> throw new RuntimeException("Operador unário desconhecido: " + op);
         };
     }

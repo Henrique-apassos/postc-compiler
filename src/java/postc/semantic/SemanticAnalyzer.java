@@ -273,7 +273,8 @@ public class SemanticAnalyzer {
                             return null;
                         }
                         stack.push(stack.peek());
-                    } else if (op.equals("swap")) {
+                    }
+                    else if (op.equals("swap")) {
                         if (stack.size() < 2) {
                             error("Stack underflow em 'swap': necessários pelo menos 2 elementos na pilha.");
                             return null;
@@ -282,6 +283,16 @@ public class SemanticAnalyzer {
                         Type second = stack.pop();
                         stack.push(top);
                         stack.push(second);
+                    }
+                    else if (op.equals("over")) {
+                        if (stack.size() < 2) {
+                            error("Stack underflow em 'over': necessários pelo menos 2 elementos na pilha.");
+                            return null;
+                        }
+                        Type b = stack.pop();
+                        Type a = stack.peek();
+                        stack.push(b);
+                        stack.push(a);
                     }
                 }
 
@@ -477,6 +488,22 @@ public class SemanticAnalyzer {
             }
             stack.push(T_FLOAT);
             return true;
+        }
+
+        if (op.equals("neg")) {
+            if (stack.isEmpty()){
+                error("Stack underflow no operador 'neg'.");
+                return false;
+            }
+            else{
+                Type t = stack.pop();
+                if(!isNumeric(t)) {
+                    error("Operador 'sqrt' requer tipo numérico, obtido " + formatType(t) + ".");
+                    return false;
+                }
+                stack.push(t);
+                return true;
+            }
         }
 
         if (stack.size() < 2) {

@@ -24,7 +24,7 @@ main int () {
   * Linha única: `// comentário`
   * Bloco: `/* comentário em várias linhas */`
 * **Identificadores:** devem começar com letra (`a-z`, `A-Z`) ou sublinhado (`_`), seguidos de letras, dígitos ou sublinhados.
-* **Palavras-chave reservadas:** `if`, `else`, `while`, `return`, `break`, `continue`, `int`, `float`, `bool`, `char`, `string`, `void`, `true`, `false`, `sqrt`, `dup`, `swap`.
+* **Palavras-chave reservadas:** `if`, `else`, `while`, `return`, `break`, `continue`, `int`, `float`, `bool`, `char`, `string`, `void`, `true`, `false`, `sqrt`, `neg`, `dup`, `swap`, `over`.
 
 ---
 
@@ -77,14 +77,16 @@ Em PostC, toda expressão é avaliada da esquerda para a direita usando uma **pi
 | Categoria | Operadores | Aridade | Exemplo em PostC | Equivalente Infixo |
 | :--- | :--- | :---: | :--- | :--- |
 | **Aritméticos** | `+`, `-`, `*`, `/`, `%`, `^` | 2 | `a b + 2 /` | `(a + b) / 2` |
-| **Matemático** | `sqrt` | 1 | `16 sqrt` | `sqrt(16)` |
+| **Matemáticos Unitários** | `sqrt`, `neg` | 1 | `16 sqrt` | `sqrt(16)` |
 | **Relacionais** | `<`, `<=`, `>`, `>=`, `==`, `!=` | 2 | `n 1 <=` | `n <= 1` |
 | **Lógicos** | `&&`, `\|\|` | 2 | `x 0 > y 0 > &&` | `(x > 0) && (y > 0)` |
 | **Negação lógica** | `!` | 1 | `trocou !` | `!trocou` |
-| **Pilha** | `dup`, `swap` | 1 / 2 | `x dup *` / `a b swap -` | `x * x` / `b - a` |
+| **Pilha** | `dup`, `swap`, `over` | 1 / 2 / 2 | `x dup *` / `a b swap -` | `x * x` / `b - a` |
 
-* **`dup`**: duplica o elemento no topo da pilha.
-* **`swap`**: inverte a posição dos dois elementos no topo da pilha.
+* **`neg`**: inverte o sinal do valor numérico (`int` ou `float`) no topo da pilha.
+* **`dup`**: duplica o elemento no topo da pilha (`a` $\rightarrow$ `a a`).
+* **`swap`**: inverte a posição dos dois elementos no topo da pilha. (`a b` $\rightarrow$ `b a`).
+* **`over`**: copia o segundo elemento da pilha para o topo (`a b` $\rightarrow$ `a b a`).
 
 ### Agrupamento e Incremento/Decremento
 

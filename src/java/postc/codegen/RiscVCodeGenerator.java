@@ -113,6 +113,18 @@ public class RiscVCodeGenerator {
                         emit("fsqrt.d ft0, ft0");
                         storeFloat(dst, "ft0", slots);
                     }
+                    else if(op.equals("neg")){
+                        if(isFloatVar(dst, varTypes)){
+                            loadAsFloat(arg, "ft0", slots, varTypes);
+                            emit("fneg.d ft0, ft0");
+                            storeFloat(dst, "ft0", slots);
+                        }
+                        else{
+                            loadInt(op, "t0", slots);
+                            emit("neg t0, t0");
+                            storeInt(dst, "t0", slots);
+                        }
+                    }
                     else{
                         throw new UnsupportedOperationException("Operador unitário não suportado: " + op);
                     }
